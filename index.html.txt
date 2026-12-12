@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мопс на Сапсане: Побег от Монстров</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background: #111; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }
+  #game-container { position: relative; width: 100%; max-width: 900px; height: 550px; background: #1e272e; border: 3px solid #485460; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+  #game-container:fullscreen { max-width: none; width: 100vw; height: 100vh; border: none; border-radius: 0; }
+  #game-container:-webkit-full-screen { max-width: none; width: 100vw; height: 100vh; border: none; border-radius: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .hud { position: absolute; top: 15px; left: 15px; right: 15px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 5; gap: 10px; flex-wrap: wrap; }
+  .panel { background: rgba(0, 0, 0, 0.75); padding: 10px 16px; border-radius: 8px; border: 1px solid #57606f; pointer-events: auto; }
+  .speed-display { font-size: 24px; font-weight: bold; color: #0be881; }
+  .hud-btn { background: #2f3542; color: #fff; border: 1px solid #747d8c; padding: 10px 14px; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; pointer-events: auto; transition: 0.2s; }
+  .hud-btn:hover { background: #57606f; }
+  .warning-box { position: absolute; top: 95px; left: 50%; transform: translateX(-50%); background: rgba(255, 63, 52, 0.9); color: #fff; padding: 12px 24px; border-radius: 10px; font-size: 18px; font-weight: bold; display: none; z-index: 6; text-align: center; box-shadow: 0 0 20px #ff3f34; animation: pulse 0.5s infinite alternate; }
+  @keyframes pulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.05); } }
+  .controls { position: absolute; bottom: 15px; left: 15px; right: 15px; display: flex; align-items: center; background: rgba(0, 0, 0, 0.85); padding: 15px; border-radius: 10px; border: 1px solid #57606f; z-index: 5; }
+  .slider-group { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+  input[type=range] { width: 100%; cursor: pointer; accent-color: #0be881; height: 12px; }
+  #overlay, #settings-modal { position: absolute; inset: 0; background: rgba(0,0,0,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; text-align: center; padding: 20px; }
+  #settings-modal { display: none; z-index: 25; }
+  .settings-card { background: #1e272e; border: 2px solid #57606f; border-radius: 12px; padding: 25px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 16px; text-align: left; }
+  .settings-card h2 { text-align: center; color: #ffdd59; margin-bottom: 5px; }
+  .setting-row { display: flex; justify-content: space-between; align-items: center; font-size: 16px; }
+  .setting-col { display: flex; flex-direction: column; gap: 6px; font-size: 16px; }
+  select { padding: 8px 12px; border-radius: 6px; background: #2f3542; color: #fff; border: 1px solid #747d8c; font-size: 15px; cursor: pointer; }
+  input[type=checkbox] { width: 20px; height: 20px; accent-color: #0be881; cursor: pointer; }
+  #overlay h1 { font-size: 36px; margin-bottom: 10px; color: #ffdd59; }
+  #overlay p { font-size: 18px; margin-bottom: 20px; max-width: 600px; color: #d2dae2; line-height: 1.5; }
+  .btn-main { padding: 12px 30px; font-size: 20px; font-weight: bold; background: #0be881; color: #1e272e; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; text-align: center; }
+  .btn-main:hover { background: #05c46b; transform: scale(1.03); }
+  #screamer { position: absolute; inset: 0; background: #000; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 30; animation: shake 0.1s infinite; }
+  @keyframes shake { 0% { transform: translate(5px, 5px); } 25% { transform: translate(-5px, -5px); } 50% { transform: translate(-5px, 5px); } 75% { transform: translate(5px, -5px); } 100% { transform: translate(0, 0); } }
+  .screamer-face { font-size: 150px; filter: drop-shadow(0 0 30px red); }
+  .screamer-text { font-size: 32px; color: #ff3f34; font-weight: bold; margin-top: 15px; text-transform: uppercase; text-align: center; padding: 0 20px; }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="gameCanvas" width="900" height="550"></canvas>
+
+  <div class="hud">
+    <div class="panel">
+      <div><span class="label-text" data-full="Скорость Сапсана: " data-short="Скорость: ">Скорость Сапсана: </span><span id="speed-val" class="speed-display">300</span> км/ч</div>
+      <div>Дистанция: <span id="dist-val">0</span> м | Рекорд: <span id="best-val" style="color:#ffdd59;">0</span> м</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <div class="panel">
+        <div><span class="label-text" data-full="До монстра: " data-short="Дист.: ">До монстра: </span><span id="monster-dist" style="color:#ff5e57; font-weight:bold;">180</span> м</div>
+      </div>
+      <button id="fullscreen-btn" class="hud-btn" title="Во весь экран">⛶ Весь экран</button>
+      <button id="open-settings-btn" class="hud-btn">⚙️ Настройки</button>
+    </div>
+  </div>
+
+  <div id="warning-box" class="warning-box">
+    ⚠️ <span class="label-text" data-full="ПРЕПЯТСТВИЕ! Нужная скорость: " data-short="НУЖНО: ">ПРЕПЯТСТВИЕ! Нужная скорость: </span><span id="req-speed">400</span> км/ч<br>
+    <small>(Макс. <span id="max-safe-speed">500</span> км/ч)</small>
+  </div>
+
+  <div class="controls">
+    <div class="slider-group">
+      <label for="speed-slider"><span class="label-text" data-full="Регулятор скорости Сапсана (0 - 1000 км/ч):" data-short="Скорость (0 - 1000 км/ч):">Регулятор скорости Сапсана (0 - 1000 км/ч):</span></label>
+      <input type="range" id="speed-slider" min="0" max="1000" value="300">
+    </div>
+  </div>
+
+  <div id="settings-modal">
+    <div class="settings-card">
+      <h2>⚙️ Настройки</h2>
+      
+      <div class="setting-row">
+        <label for="music-toggle">Фоновая музыка</label>
+        <input type="checkbox" id="music-toggle" checked>
+      </div>
+
+      <div class="setting-row">
+        <label for="names-toggle">Показывать названия</label>
+        <input type="checkbox" id="names-toggle" checked>
+      </div>
+
+      <div class="setting-col">
+        <label for="skin-select">Скин персонажа:</label>
+        <select id="skin-select">
+          <option value="classic" data-name="🐶 Обычный мопс" data-emoji="🐶">🐶 Обычный мопс</option>
+          <option value="super" data-name="🦸 Супер-мопс" data-emoji="🦸">🦸 Супер-мопс</option>
+          <option value="cyber" data-name="🤖 Кибер-мопс" data-emoji="🤖">🤖 Кибер-мопс</option>
+          <option value="king" data-name="👑 Король-мопс" data-emoji="👑">👑 Король-мопс</option>
+        </select>
+      </div>
+
+      <div class="setting-col">
+        <label for="monster-select">Выбор монстра:</label>
+        <select id="monster-select">
+          <option value="siren" data-name="📢 Сиренеголовый" data-emoji="📢">📢 Сиренеголовый</option>
+          <option value="silbon" data-name="🤠 Эль Сильбон" data-emoji="🤠">🤠 Эль Сильбон</option>
+          <option value="slender" data-name="🕴️ Слендермен" data-emoji="🕴️">🕴️ Слендермен</option>
+          <option value="teke" data-name="👻 Тэке-Тэке" data-emoji="👻">👻 Тэке-Тэке</option>
+          <option value="krampus" data-name="👹 Крампус" data-emoji="👹">👹 Крампус</option>
+        </select>
+      </div>
+
+      <button id="close-settings-btn" class="btn-main">Сохранить и вернуться</button>
+    </div>
+  </div>
+
+  <div id="overlay">
+    <h1 id="overlay-title">Мопс на Сапсане</h1>
+    <p id="overlay-desc">Управляй скоростью поезда до 1000 км/ч! Убегай от монстра и подбирай нужную скорость <b>X</b> перед препятствиями. Медленнее <b>X</b> — авария, быстрее <b>X + 100 км/ч</b> — сход с рельс!</p>
+    <button id="start-btn" class="btn-main">Поехали!</button>
+  </div>
+
+  <div id="screamer">
+    <div id="screamer-emoji" class="screamer-face">📢</div>
+    <div id="screamer-msg" class="screamer-text">ТЕБЯ ПОЙМАЛИ!</div>
+    <button id="restart-btn" class="btn-main" style="margin-top: 25px; background: #ff3f34; color: #fff;">Играть снова</button>
+  </div>
+</div>
+
+<script>
+const gameContainer = document.getElementById('game-container');
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const speedSlider = document.getElementById('speed-slider');
+const speedVal = document.getElementById('speed-val');
+const distVal = document.getElementById('dist-val');
+const bestVal = document.getElementById('best-val');
+const monsterDistVal = document.getElementById('monster-dist');
+const warningBox = document.getElementById('warning-box');
+const reqSpeedSpan = document.getElementById('req-speed');
+const maxSafeSpeedSpan = document.getElementById('max-safe-speed');
+
+const fullscreenBtn = document.getElementById('fullscreen-btn');
+const openSettingsBtn = document.getElementById('open-settings-btn');
+const closeSettingsBtn = document.getElementById('close-settings-btn');
+const settingsModal = document.getElementById('settings-modal');
+const musicToggle = document.getElementById('music-toggle');
+const namesToggle = document.getElementById('names-toggle');
+const skinSelect = document.getElementById('skin-select');
+const monsterSelect = document.getElementById('monster-select');
+
+const overlay = document.getElementById('overlay');
+const overlayTitle = document.getElementById('overlay-title');
+const overlayDesc = document.getElementById('overlay-desc');
+const startBtn = document.getElementById('start-btn');
+const screamer = document.getElementById('screamer');
+const screamerEmoji = document.getElementById('screamer-emoji');
+const screamerMsg = document.getElementById('screamer-msg');
+const restartBtn = document.getElementById('restart-btn');
+
+let gameRunning = false;
+let isPaused = false;
+let speed = 300;
+let distance = 0;
+let bestDistance = parseInt(localStorage.getItem('pugSapsanBest') || '0', 10);
+bestVal.textContent = bestDistance;
+
+let monsterDistance = 180;
+let trackOffset = 0;
+let obstacle = null;
+let obstacleTimer = 0;
+
+let showNames = true;
+let musicEnabled = true;
+let audioCtx = null;
+let musicInterval = null;
+let noteIndex = 0;
+
+const monsters = {
+  siren: { name: 'Сиренеголовый', emoji: '📢', color: '#84817a', baseSpeed: 380, scream: 'СИРЕНОГОЛОВЫЙ ДОГНАЛ ТЕБЯ!' },
+  silbon: { name: 'Эль Сильбон', emoji: '🤠', color: '#ccae62', baseSpeed: 420, scream: 'ЭЛЬ СИЛЬБОН УСЛЫШАЛ ТЕБЯ!' },
+  slender: { name: 'Слендермен', emoji: '🕴️', color: '#2c2c54', baseSpeed: 400, scream: 'СЛЕНДЕРМЕН ЗАБРАЛ ТЕБЯ!' },
+  teke: { name: 'Тэке-Тэке', emoji: '👻', color: '#706fd3', baseSpeed: 450, scream: 'ТЭКЕ-ТЭКЕ НАСТИГЛА ТЕБЯ!' },
+  krampus: { name: 'Крампус', emoji: '👹', color: '#b33939', baseSpeed: 410, scream: 'КРАМПУС ПОЙМАЛ ТЕБЯ!' }
+};
+
+fullscreenBtn.addEventListener('click', () => {
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    if (gameContainer.requestFullscreen) {
+      gameContainer.requestFullscreen();
+    } else if (gameContainer.webkitRequestFullscreen) {
+      gameContainer.webkitRequestFullscreen();
+    }
+  } else {
+    if (document.exitFullscreen) {
+      document.exitFullscreen();
+    } else if (document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+  }
+});
+
+function updateFullscreenButton() {
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    fullscreenBtn.textContent = '🗗 Свернуть';
+  } else {
+    fullscreenBtn.textContent = '⛶ Весь экран';
+  }
+}
+
+document.addEventListener('fullscreenchange', updateFullscreenButton);
+document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function startMusic() {
+  stopMusic();
+  if (!musicEnabled) return;
+  initAudio();
+  const bassNotes = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
+  musicInterval = setInterval(() => {
+    if (!musicEnabled || !gameRunning || isPaused) return;
+    try {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(bassNotes[noteIndex % bassNotes.length], audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.18);
+      noteIndex++;
+    } catch (e) {}
+  }, 200);
+}
+
+function stopMusic() {
+  if (musicInterval) {
+    clearInterval(musicInterval);
+    musicInterval = null;
+  }
+}
+
+function updateNamesVisibility() {
+  showNames = namesToggle.checked;
+  document.querySelectorAll('.label-text').forEach(el => {
+    el.textContent = showNames ? el.dataset.full : el.dataset.short;
+  });
+  overlayTitle.textContent = showNames ? 'Мопс на Сапсане' : 'Погоня на поезде';
+
+  Array.from(skinSelect.options).forEach(opt => {
+    opt.textContent = showNames ? opt.dataset.name : opt.dataset.emoji;
+  });
+  Array.from(monsterSelect.options).forEach(opt => {
+    opt.textContent = showNames ? opt.dataset.name : opt.dataset.emoji;
+  });
+
+  if (!gameRunning) {
+    drawBackground();
+    drawTrainAndPug();
+    drawMonster();
+  }
+}
+
+namesToggle.addEventListener('change', updateNamesVisibility);
+
+musicToggle.addEventListener('change', () => {
+  musicEnabled = musicToggle.checked;
+  if (musicEnabled && gameRunning && !isPaused) {
+    startMusic();
+  } else {
+    stopMusic();
+  }
+});
+
+openSettingsBtn.addEventListener('click', () => {
+  if (gameRunning) isPaused = true;
+  settingsModal.style.display = 'flex';
+});
+
+closeSettingsBtn.addEventListener('click', () => {
+  settingsModal.style.display = 'none';
+  if (gameRunning) {
+    isPaused = false;
+    requestAnimationFrame(gameLoop);
+  } else {
+    drawBackground();
+    drawTrainAndPug();
+    drawMonster();
+  }
+});
+
+function updateBestScore() {
+  const current = Math.floor(distance);
+  if (current > bestDistance) {
+    bestDistance = current;
+    localStorage.setItem('pugSapsanBest', bestDistance.toString());
+    bestVal.textContent = bestDistance;
+  }
+}
+
+function playScreamerSound() {
+  try {
+    initAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(950, audioCtx.currentTime + 0.15);
+    osc.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.6);
+    gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.6);
+  } catch (e) {}
+}
+
+function resetGame() {
+  speed = 300;
+  speedSlider.value = 300;
+  speedVal.textContent = 300;
+  distance = 0;
+  monsterDistance = 180;
+  obstacle = null;
+  obstacleTimer = 120;
+  isPaused = false;
+  warningBox.style.display = 'none';
+  overlay.style.display = 'none';
+  screamer.style.display = 'none';
+  gameRunning = true;
+  startMusic();
+  requestAnimationFrame(gameLoop);
+}
+
+startBtn.addEventListener('click', resetGame);
+restartBtn.addEventListener('click', resetGame);
+
+speedSlider.addEventListener('input', (e) => {
+  speed = parseInt(e.target.value, 10);
+  speedVal.textContent = speed;
+});
+
+function triggerScreamer(reasonText) {
+  gameRunning = false;
+  stopMusic();
+  updateBestScore();
+  warningBox.style.display = 'none';
+  const m = monsters[monsterSelect.value];
+  screamerEmoji.textContent = m.emoji;
+  screamerMsg.textContent = showNames ? (reasonText || m.scream) : 'ПОЙМАН!';
+  screamer.style.display = 'flex';
+  playScreamerSound();
+}
+
+function triggerDerail(reasonText) {
+  gameRunning = false;
+  stopMusic();
+  updateBestScore();
+  warningBox.style.display = 'none';
+  overlayTitle.textContent = '💥 КРУШЕНИЕ!';
+  overlayDesc.textContent = reasonText;
+  startBtn.textContent = 'Попробовать снова';
+  overlay.style.display = 'flex';
+}
+
+function spawnObstacle() {
+  const req = Math.floor(Math.random() * 14 + 3) * 50;
+  obstacle = { x: 1600, reqSpeed: req };
+  reqSpeedSpan.textContent = req;
+  maxSafeSpeedSpan.textContent = req + 100;
+  warningBox.style.display = 'block';
+}
+
+function drawBackground() {
+  const grad = ctx.createLinearGradient(0, 0, 0, 380);
+  grad.addColorStop(0, '#0f172a');
+  grad.addColorStop(1, '#1e293b');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, 380);
+
+  ctx.fillStyle = '#fef08a';
+  ctx.beginPath();
+  ctx.arc(750, 80, 35, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#14532d';
+  ctx.fillRect(0, 380, canvas.width, 170);
+
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(0, 370, canvas.width, 12);
+
+  trackOffset = (trackOffset + speed * 0.08) % 40;
+  ctx.fillStyle = '#475569';
+  for (let x = -trackOffset; x < canvas.width; x += 40) {
+    ctx.fillRect(x, 380, 20, 10);
+  }
+}
+
+function drawTrainAndPug() {
+  const trainX = 320;
+  const trainY = 290;
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.moveTo(trainX, trainY + 80);
+  ctx.lineTo(trainX, trainY + 20);
+  ctx.quadraticCurveTo(trainX + 20, trainY, trainX + 60, trainY);
+  ctx.lineTo(trainX + 280, trainY);
+  ctx.quadraticCurveTo(trainX + 350, trainY + 10, trainX + 370, trainY + 80);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(trainX + 10, trainY + 45, 345, 8);
+  ctx.fillStyle = '#1d4ed8';
+  ctx.fillRect(trainX + 15, trainY + 55, 345, 6);
+
+  if (showNames) {
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('САПСАН', trainX + 275, trainY + 40);
+  }
+
+  ctx.fillStyle = '#0f172a';
+  for (let i = 0; i < 4; i++) {
+    ctx.fillRect(trainX + 70 + i * 55, trainY + 15, 40, 22);
+  }
+
+  const pugX = trainX + 140;
+  const pugY = trainY - 28;
+  const skin = skinSelect.value;
+
+  ctx.fillStyle = skin === 'cyber' ? '#94a3b8' : '#d6a266';
+  ctx.fillRect(pugX, pugY + 10, 34, 20);
+  ctx.fillRect(pugX + 22, pugY - 4, 22, 22);
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(pugX + 34, pugY + 4, 10, 10);
+  ctx.fillRect(pugX + 20, pugY - 4, 8, 10);
+
+  if (skin === 'super') {
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.moveTo(pugX + 15, pugY + 12);
+    ctx.lineTo(pugX - 25, pugY + 5 + Math.sin(Date.now() * 0.02) * 5);
+    ctx.lineTo(pugX - 20, pugY + 22);
+    ctx.fill();
+  } else if (skin === 'cyber') {
+    ctx.fillStyle = '#06b6d4';
+    ctx.fillRect(pugX + 32, pugY + 1, 12, 5);
+  } else if (skin === 'king') {
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(pugX + 25, pugY - 12, 16, 8);
+  }
+}
+
+function drawMonster() {
+  const m = monsters[monsterSelect.value];
+  const monsterX = 320 - monsterDistance * 1.4;
+  if (monsterX < -100) return;
+
+  const bounce = Math.abs(Math.sin(Date.now() * 0.015)) * 12;
+  const monsterY = 230 - bounce;
+
+  ctx.fillStyle = m.color;
+  ctx.fillRect(monsterX, monsterY, 35, 140);
+  ctx.font = '48px serif';
+  ctx.fillText(m.emoji, monsterX - 8, monsterY + 10);
+}
+
+function drawObstacle() {
+  if (!obstacle) return;
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillRect(obstacle.x, 320, 45, 50);
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.fillText(obstacle.reqSpeed, obstacle.x + 6, 350);
+}
+
+function gameLoop() {
+  if (!gameRunning || isPaused) return;
+
+  distance += speed * 0.05;
+  distVal.textContent = Math.floor(distance);
+
+  const m = monsters[monsterSelect.value];
+  const currentMonsterSpeed = m.baseSpeed + Math.min(450, distance * 0.015);
+  monsterDistance += (speed - currentMonsterSpeed) * 0.02;
+  if (monsterDistance > 250) monsterDistance = 250;
+  monsterDistVal.textContent = Math.max(0, Math.floor(monsterDistance));
+
+  if (monsterDistance <= 0) {
+    triggerScreamer(m.scream);
+    return;
+  }
+
+  if (!obstacle) {
+    obstacleTimer--;
+    if (obstacleTimer <= 0) {
+      spawnObstacle();
+    }
+  } else {
+    obstacle.x -= (speed * 0.045 + 6);
+    if (obstacle.x <= 660 && obstacle.x >= 320) {
+      if (speed < obstacle.reqSpeed) {
+        triggerDerail(`Ты ехал слишком медленно (${speed} км/ч) и врезался в препятствие! Требовалось минимум ${obstacle.reqSpeed} км/ч.`);
+        return;
+      } else if (speed > obstacle.reqSpeed + 100) {
+        triggerDerail(`Сход с рельс! Твоя скорость (${speed} км/ч) превысила допустимый порог ${obstacle.reqSpeed + 100} км/ч!`);
+        return;
+      }
+    }
+    if (obstacle.x < 300) {
+      obstacle = null;
+      warningBox.style.display = 'none';
+      obstacleTimer = 180;
+    }
+  }
+
+  drawBackground();
+  drawObstacle();
+  drawTrainAndPug();
+  drawMonster();
+
+  requestAnimationFrame(gameLoop);
+}
+
+drawBackground();
+drawTrainAndPug();
+drawMonster();
+</script>
+</body>
+</html>
