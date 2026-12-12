@@ -439,34 +439,29 @@
         <select id="music-select">
           <option value="pixel">👾 1. Обычная пиксельная музыка</option>
           <option value="newyear">🎄 2. Новогодняя музыка</option>
-          <option value="zoloto">✨ 3. «Золото» — Ekatze</option>
-          <option value="nezhnaya">💖 4. «Нежная» — Диана Гурцкая</option>
+          <option value="halloween">🎃 3. Хэллоуин музыка</option>
+          <option value="easter">🥚 4. Пасхальная музыка</option>
         </select>
-      </div>
-
-      <div class="setting-row">
-        <label for="names-toggle">Показывать названия</label>
-        <input type="checkbox" id="names-toggle" checked>
       </div>
 
       <div class="setting-col">
         <label for="skin-select">Скин мопса:</label>
         <select id="skin-select">
-          <option value="classic" data-name="🐶 Обычный мопс" data-short="🐶 Скин 1">🐶 Обычный мопс</option>
-          <option value="super" data-name="🦸 Супер-мопс" data-short="🦸 Скин 2">🦸 Супер-мопс</option>
-          <option value="cyber" data-name="🤖 Кибер-мопс" data-short="🤖 Скин 3">🤖 Кибер-мопс</option>
-          <option value="king" data-name="👑 Король-мопс" data-short="👑 Скин 4">👑 Король-мопс</option>
+          <option value="classic" data-name="🐶 Обычный мопс"
+          <option value="super" data-name="🦸 Супер-мопс"
+          <option value="cyber" data-name="🤖 Кибер-мопс"
+          <option value="king" data-name="👑 Король-мопс"
         </select>
       </div>
 
       <div class="setting-col">
         <label for="monster-select">Монстр:</label>
         <select id="monster-select">
-          <option value="siren" data-name="📢 Сиренеголовый" data-short="📢 Монстр 1">📢 Сиренеголовый</option>
-          <option value="silbon" data-name="🤠 Эль Сильбон" data-short="🤠 Монстр 2">🤠 Эль Сильбон</option>
-          <option value="slender" data-name="🕴️ Слендермен" data-short="🕴️ Монстр 3">🕴️ Слендермен</option>
-          <option value="teke" data-name="👻 Тэке-Тэке" data-short="👻 Монстр 4">👻 Тэке-Тэке</option>
-          <option value="krampus" data-name="👹 Крампус" data-short="👹 Монстр 5">👹 Крампус</option>
+          <option value="siren" data-name="📢 Сиренеголовый"
+          <option value="silbon" data-name="🤠 Эль Сильбон"
+          <option value="slender" data-name="🕴️ Слендермен"
+          <option value="teke" data-name="👻 Тэке-Тэке"
+          <option value="krampus" data-name="👹 Крампус"
         </select>
       </div>
 
@@ -477,7 +472,7 @@
   <div id="overlay">
     <div class="card">
       <h1 id="overlay-title">Мопс на Сапсане</h1>
-      <p id="overlay-desc">Управляй скоростью поезда! Монстр догоняет только если скорость <b>от 0 до 100 км/ч</b>. Перед препятствием у тебя будет <b>3 секунды</b>, чтобы выставить нужную скорость <b>X</b> (не выше <b>X + 100 км/ч</b>, иначе сход с рельс)!</p>
+      <p id="overlay-desc">Управляй скоростью поезда! Помоги мопсу уехвть от злых монстров проходя препятствия!
       <div class="record-badge" id="overlay-record-box">🏆 Лучший результат: <span id="overlay-best">0</span> м</div>
       <button id="start-btn" class="btn-main">Поехали!</button>
       <button id="overlay-settings-btn" class="btn-secondary">⚙️ Настройки (Режим и Музыка)</button>
@@ -801,38 +796,38 @@ function startMusic() {
         146.83, 0, 196.00, 0, 196.00, 0, 196.00, 0
       ]
     },
-    zoloto: {
-      tempo: 165,
-      leadType: 'sawtooth',
-      bassType: 'triangle',
-      lead: [
-        329.63, 0, 392.00, 493.88, 0, 493.88, 440.00, 392.00,
-        329.63, 0, 392.00, 523.25, 0, 493.88, 440.00, 0,
-        392.00, 0, 493.88, 587.33, 0, 587.33, 523.25, 493.88,
-        440.00, 0, 392.00, 369.99, 0, 392.00, 329.63, 0
-      ],
-      bass: [
-        82.41, 82.41, 164.81, 82.41, 82.41, 82.41, 164.81, 82.41,
-        130.81, 130.81, 261.63, 130.81, 130.81, 130.81, 261.63, 130.81,
-        98.00, 98.00, 196.00, 98.00, 98.00, 98.00, 196.00, 98.00,
-        146.83, 146.83, 293.66, 146.83, 146.83, 146.83, 293.66, 146.83
-      ]
-    },
-    nezhnaya: {
-      tempo: 215,
-      leadType: 'sine',
-      bassType: 'triangle',
-      lead: [
-        440.00, 0, 523.25, 493.88, 440.00, 0, 392.00, 440.00,
-        349.23, 0, 440.00, 392.00, 349.23, 0, 329.63, 0,
-        392.00, 0, 493.88, 440.00, 392.00, 0, 349.23, 392.00,
-        329.63, 0, 392.00, 440.00, 493.88, 0, 440.00, 0
-      ],
-      bass: [
-        110.00, 164.81, 220.00, 164.81, 110.00, 164.81, 220.00, 164.81,
-        146.83, 220.00, 293.66, 220.00, 146.83, 220.00, 293.66, 220.00,
-        98.00, 146.83, 196.00, 146.83, 98.00, 146.83, 196.00, 146.83,
-        130.81, 196.00, 261.63, 196.00, 110.00, 164.81, 220.00, 164.81
+      halloween: {
+    tempo: 165,
+    leadType: 'sawtooth',
+    bassType: 'triangle',
+    lead: [
+      329.63, 0, 392.00, 493.88, 0, 493.88, 440.00, 392.00,
+      329.63, 0, 392.00, 523.25, 0, 493.88, 440.00, 0,
+      392.00, 0, 493.88, 587.33, 0, 587.33, 523.25, 493.88,
+      440.00, 0, 369.99, 0, 392.00, 329.63, 0
+    ],
+    bass: [
+      82.41, 82.41, 164.81, 82.41, 82.41, 82.41, 164.81, 82.41,
+      130.81, 130.81, 261.63, 130.81, 130.81, 130.81, 261.63, 130.81,
+      98.00, 98.00, 196.00, 98.00, 98.00, 98.00, 196.00, 98.00,
+      146.83, 146.83, 293.66, 146.83, 146.83, 146.83, 293.66, 146.83
+    ]
+  },
+  easter: {
+    tempo: 210,
+    leadType: 'sine',
+    bassType: 'triangle',
+    lead: [
+      440.00, 0, 523.25, 493.88, 440.00, 0, 392.00, 440.00,
+      949.23, 0, 440.00, 392.00, 349.23, 0, 329.63, 0,
+      392.00, 0, 493.88, 440.00, 396.00, 0, 349.23, 392.00,
+      329.63, 0, 440.00, 493.88, 0, 440.00, 0
+    ],
+    bass: [
+      110.00, 164.81, 220.00, 164.81, 110.00, 164.81, 223.00, 164.81,
+      146.83, 220.00, 293.66, 220.00, 146.83, 210.00, 293.66, 220.00,
+      98.00, 176.83, 196.00, 146.83, 98.88, 146.83, 196.00, 146.83,
+      130.81, 196.00, 261.63, 146.83, 110.00, 220.00, 164.81
       ]
     }
   };
@@ -848,15 +843,15 @@ function startMusic() {
       const bassFreq = cfg.bass[step];
 
       if (bassFreq > 0) {
-        playTone(bassFreq, cfg.bassType, now, cfg.tempo / 1000 * 0.95, track === 'zoloto' ? 0.08 : 0.065);
+        playTone(bassFreq, cfg.bassType, now, cfg.tempo / 1000 * 0.95, track === 'halloween' ? 0.08 : 0.065);
       }
 
       if (leadFreq > 0) {
-        const vol = track === 'zoloto' ? 0.045 : (track === 'nezhnaya' ? 0.085 : 0.055);
-        const dur = track === 'nezhnaya' ? 0.38 : (cfg.tempo / 1000 * 1.35);
+        const vol = track === 'halloween' ? 0.045 : (track === 'easter' ? 0.085 : 0.055);
+        const dur = track === 'easter' ? 0.38 : (cfg.tempo / 1000 * 1.35);
         playTone(leadFreq, cfg.leadType, now, dur, vol);
 
-        if (track === 'nezhnaya' && step % 2 === 0) {
+        if (track === 'easter' && step % 2 === 0) {
           playTone(leadFreq * 0.5, 'triangle', now, dur * 1.1, 0.035);
         }
         if (track === 'newyear' && step % 4 === 0) {
@@ -864,7 +859,7 @@ function startMusic() {
         }
       }
 
-      if ((track === 'zoloto' || track === 'pixel') && step % 4 === 0) {
+      if ((track === 'halloween' || track === 'pixel') && step % 4 === 0) {
         playTone(125, 'sine', now, 0.11, 0.11, 38);
       }
 
