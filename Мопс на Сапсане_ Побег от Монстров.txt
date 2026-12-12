@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Мопс на Сапсане: Побег от Монстров</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; background: #090d16; color: #fff; overflow: hidden; touch-action: none; }
+  #game-container { position: relative; width: 100vw; height: 100dvh; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  .hud { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; z-index: 5; }
+  .hud-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .panel { background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(6px); padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.3); font-size: 13px; line-height: 1.35; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+  .speed-display { font-size: 18px; font-weight: 800; color: #10b981; }
+  .icon-btn { background: rgba(30, 41, 59, 0.9); color: #fff; border: 1px solid rgba(148, 163, 184, 0.4); padding: 8px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; pointer-events: auto; backdrop-filter: blur(6px); transition: 0.15s; }
+  .icon-btn:active { transform: scale(0.95); background: #334155; }
+
+  .warning-box { position: absolute; top: 82px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, rgba(220, 38, 38, 0.95), rgba(153, 27, 27, 0.95)); color: #fff; padding: 8px 16px; border-radius: 10px; font-size: 14px; font-weight: 700; display: none; z-index: 6; text-align: center; border: 1px solid #fca5a5; box-shadow: 0 0 25px rgba(239, 68, 68, 0.7); white-space: nowrap; animation: pulse 0.45s infinite alternate; }
+  @keyframes pulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.04); } }
+
+  .controls { position: absolute; bottom: 12px; left: 12px; right: 12px; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); padding: 12px 16px; border-radius: 14px; border: 1px solid rgba(148, 163, 184, 0.3); z-index: 5; box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+  .slider-header { display: flex; justify-content: space-between; font-size: 13px; color: #cbd5e1; margin-bottom: 8px; font-weight: 600; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; background: #1e293b; border-radius: 8px; outline: none; border: 1px solid #475569; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #10b981; cursor: pointer; border: 3px solid #fff; box-shadow: 0 0 10px rgba(16, 185, 129, 0.8); }
+
+  #overlay, #settings-modal, #pause-modal { position: absolute; inset: 0; background: rgba(9, 13, 22, 0.92); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; text-align: center; padding: 20px; }
+  #settings-modal, #pause-modal { display: none; z-index: 25; }
+  #settings-modal { z-index: 28; }
+  .card { background: #1e293b; border: 1px solid #475569; border-radius: 16px; padding: 22px; width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 40px rgba(0,0,0,0.6); }
+  .card h1, .card h2 { color: #facc15; font-size: 24px; margin-bottom: 4px; }
+  .card p { font-size: 14px; color: #cbd5e1; line-height: 1.5; }
+  .record-badge { background: rgba(250, 204, 21, 0.14); border: 1px solid rgba(250, 204, 21, 0.45); color: #fde047; padding: 8px 12px; border-radius: 10px; font-size: 14px; font-weight: 700; }
+  .setting-row { display: flex; justify-content: space-between; align-items: center; font-size: 15px; text-align: left; }
+  .setting-col { display: flex; flex-direction: column; gap: 6px; font-size: 15px; text-align: left; }
+  select { padding: 10px; border-radius: 8px; background: #0f172a; color: #fff; border: 1px solid #475569; font-size: 15px; }
+  input[type=checkbox] { width: 22px; height: 22px; accent-color: #10b981; }
+  .btn-main { padding: 14px 24px; font-size: 17px; font-weight: 700; background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; border-radius: 10px; cursor: pointer; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4); }
+  .btn-main:active { transform: scale(0.97); }
+  .btn-secondary { padding: 12px 24px; font-size: 16px; font-weight: 700; background: #334155; color: #fff; border: 1px solid #64748b; border-radius: 10px; cursor: pointer; }
+  .btn-secondary:active { transform: scale(0.97); }
+  .btn-danger { padding: 12px 24px; font-size: 16px; font-weight: 700; background: #dc2626; color: #fff; border: none; border-radius: 10px; cursor: pointer; }
+  .btn-danger:active { transform: scale(0.97); }
+
+  #screamer { position: absolute; inset: 0; background: #000; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 30; animation: shake 0.08s infinite; }
+  @keyframes shake { 0% { transform: translate(6px, 4px); } 25% { transform: translate(-6px, -5px); } 50% { transform: translate(-4px, 6px); } 75% { transform: translate(5px, -4px); } 100% { transform: translate(0, 0); } }
+  #screamerCanvas { width: 260px; height: 260px; }
+  .screamer-text { font-size: 24px; color: #ef4444; font-weight: 900; margin-top: 12px; text-transform: uppercase; text-align: center; padding: 0 16px; text-shadow: 0 0 15px rgba(239, 68, 68, 0.9); }
+
+  @media (min-width: 768px) {
+    .panel { font-size: 15px; padding: 10px 16px; }
+    .speed-display { font-size: 22px; }
+    .warning-box { font-size: 18px; top: 90px; }
+    .controls { max-width: 600px; left: 50%; transform: translateX(-50%); }
+  }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="hud">
+    <div class="panel">
+      <div><span class="label-text" data-full="Сапсан: " data-short="">Сапсан: </span><span id="speed-val" class="speed-display">300</span> км/ч</div>
+      <div>Дист: <span id="dist-val">0</span> м | 🏆 Рекорд: <span id="best-val" style="color:#facc15; font-weight:bold;">0</span> м</div>
+    </div>
+    <div class="hud-group">
+      <div class="panel">
+        <div><span class="label-text" data-full="Монстр: " data-short="⚠️ ">Монстр: </span><span id="monster-dist" style="color:#f87171; font-weight:800;">180</span> м</div>
+      </div>
+      <button id="pause-btn" class="icon-btn" title="Пауза">⏸️</button>
+      <button id="fullscreen-btn" class="icon-btn" title="Во весь экран">⛶</button>
+      <button id="open-settings-btn" class="icon-btn" title="Настройки">⚙️</button>
+    </div>
+  </div>
+
+  <div id="warning-box" class="warning-box">
+    ⚠️ <span id="obs-title">ПРЕПЯТСТВИЕ</span> — <span class="label-text" data-full="СКОРОСТЬ: " data-short="">СКОРОСТЬ: </span><span id="req-speed">400</span> км/ч (<span id="obs-timer-text">3.0</span> с)
+    <div style="font-size: 11px; font-weight: 500; opacity: 0.9;">(Сход с рельс выше <span id="max-safe-speed">500</span> км/ч)</div>
+  </div>
+
+  <div class="controls">
+    <div class="slider-header">
+      <span class="label-text" data-full="Тяга Сапсана (0 – 1000 км/ч)" data-short="Скорость (0 – 1000 км/ч)">Тяга Сапсана (0 – 1000 км/ч)</span>
+      <span id="slider-badge" style="color:#10b981;">300 км/ч</span>
+    </div>
+    <input type="range" id="speed-slider" min="0" max="1000" value="300">
+  </div>
+
+  <div id="pause-modal">
+    <div class="card">
+      <h2>⏸️ Пауза</h2>
+      <p>Игра приостановлена. Текущая дистанция: <b id="pause-dist">0</b> м</p>
+      <div class="record-badge">🏆 Личный рекорд: <span id="pause-best">0</span> м</div>
+      <button id="resume-btn" class="btn-main">▶️ Продолжить</button>
+      <button id="pause-settings-btn" class="btn-secondary">⚙️ Настройки</button>
+      <button id="pause-restart-btn" class="btn-danger">🔄 Начать заново</button>
+    </div>
+  </div>
+
+  <div id="settings-modal">
+    <div class="card">
+      <h2>⚙️ Настройки</h2>
+      <div class="setting-row">
+        <label for="music-toggle">Эпическая музыка</label>
+        <input type="checkbox" id="music-toggle" checked>
+      </div>
+      <div class="setting-row">
+        <label for="names-toggle">Показывать названия</label>
+        <input type="checkbox" id="names-toggle" checked>
+      </div>
+      <div class="setting-col">
+        <label for="skin-select">Скин мопса:</label>
+        <select id="skin-select">
+          <option value="classic" data-name="🐶 Обычный мопс" data-short="🐶 Скин 1">🐶 Обычный мопс</option>
+          <option value="super" data-name="🦸 Супер-мопс" data-short="🦸 Скин 2">🦸 Супер-мопс</option>
+          <option value="cyber" data-name="🤖 Кибер-мопс" data-short="🤖 Скин 3">🤖 Кибер-мопс</option>
+          <option value="king" data-name="👑 Король-мопс" data-short="👑 Скин 4">👑 Король-мопс</option>
+        </select>
+      </div>
+      <div class="setting-col">
+        <label for="monster-select">Монстр:</label>
+        <select id="monster-select">
+          <option value="siren" data-name="📢 Сиренеголовый" data-short="📢 Монстр 1">📢 Сиренеголовый</option>
+          <option value="silbon" data-name="🤠 Эль Сильбон" data-short="🤠 Монстр 2">🤠 Эль Сильбон</option>
+          <option value="slender" data-name="🕴️ Слендермен" data-short="🕴️ Монстр 3">🕴️ Слендермен</option>
+          <option value="teke" data-name="👻 Тэке-Тэке" data-short="👻 Монстр 4">👻 Тэке-Тэке</option>
+          <option value="krampus" data-name="👹 Крампус" data-short="👹 Монстр 5">👹 Крампус</option>
+        </select>
+      </div>
+      <button id="close-settings-btn" class="btn-main">Готово</button>
+    </div>
+  </div>
+
+  <div id="overlay">
+    <div class="card">
+      <h1 id="overlay-title">Мопс на Сапсане</h1>
+      <p id="overlay-desc">Управляй скоростью поезда до <b>1000 км/ч</b>! Монстр догоняет только если скорость <b>от 0 до 100 км/ч</b>. Перед препятствием у тебя будет <b>3 секунды</b>, чтобы выставить нужную скорость <b>X</b> (не выше <b>X + 100 км/ч</b>, иначе сход с рельс)!</p>
+      <div class="record-badge" id="overlay-record-box">🏆 Лучший результат: <span id="overlay-best">0</span> м</div>
+      <button id="start-btn" class="btn-main">Поехали!</button>
+    </div>
+  </div>
+
+  <div id="screamer">
+    <canvas id="screamerCanvas" width="260" height="260"></canvas>
+    <div id="screamer-msg" class="screamer-text">ТЕБЯ ПОЙМАЛИ!</div>
+    <div id="screamer-record" style="color:#facc15; font-size:16px; font-weight:700; margin-top:8px;">🏆 Рекорд: 0 м</div>
+    <button id="restart-btn" class="btn-main" style="margin-top: 18px; background: #dc2626;">Играть снова</button>
+  </div>
+</div>
+
+<script>
+const container = document.getElementById('game-container');
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const screamerCanvas = document.getElementById('screamerCanvas');
+const sCtx = screamerCanvas.getContext('2d');
+
+const speedSlider = document.getElementById('speed-slider');
+const speedVal = document.getElementById('speed-val');
+const sliderBadge = document.getElementById('slider-badge');
+const distVal = document.getElementById('dist-val');
+const bestVal = document.getElementById('best-val');
+const monsterDistVal = document.getElementById('monster-dist');
+
+const warningBox = document.getElementById('warning-box');
+const obsTitleSpan = document.getElementById('obs-title');
+const reqSpeedSpan = document.getElementById('req-speed');
+const maxSafeSpeedSpan = document.getElementById('max-safe-speed');
+const obsTimerText = document.getElementById('obs-timer-text');
+
+const pauseBtn = document.getElementById('pause-btn');
+const pauseModal = document.getElementById('pause-modal');
+const pauseDist = document.getElementById('pause-dist');
+const pauseBest = document.getElementById('pause-best');
+const resumeBtn = document.getElementById('resume-btn');
+const pauseSettingsBtn = document.getElementById('pause-settings-btn');
+const pauseRestartBtn = document.getElementById('pause-restart-btn');
+
+const fullscreenBtn = document.getElementById('fullscreen-btn');
+const openSettingsBtn = document.getElementById('open-settings-btn');
+const closeSettingsBtn = document.getElementById('close-settings-btn');
+const settingsModal = document.getElementById('settings-modal');
+const musicToggle = document.getElementById('music-toggle');
+const namesToggle = document.getElementById('names-toggle');
+const skinSelect = document.getElementById('skin-select');
+const monsterSelect = document.getElementById('monster-select');
+
+const overlay = document.getElementById('overlay');
+const overlayTitle = document.getElementById('overlay-title');
+const overlayDesc = document.getElementById('overlay-desc');
+const overlayBest = document.getElementById('overlay-best');
+const startBtn = document.getElementById('start-btn');
+const screamer = document.getElementById('screamer');
+const screamerMsg = document.getElementById('screamer-msg');
+const screamerRecord = document.getElementById('screamer-record');
+const restartBtn = document.getElementById('restart-btn');
+
+let width = 0, height = 0, groundY = 0;
+let gameRunning = false, isPaused = false, lastFrameTime = 0;
+let speed = 300, distance = 0;
+let bestDistance = parseInt(localStorage.getItem('pugSapsanBest') || '0', 10);
+
+function syncRecordDisplays(isNewRecord = false) {
+  bestVal.textContent = bestDistance;
+  overlayBest.textContent = bestDistance;
+  pauseBest.textContent = bestDistance;
+  screamerRecord.textContent = isNewRecord
+    ? `🔥 НОВЫЙ РЕКОРД: ${bestDistance} м!`
+    : `🏆 Личный рекорд: ${bestDistance} м`;
+}
+syncRecordDisplays();
+
+let monsterDistance = 180;
+let trackOffset = 0;
+let obstacle = null;
+let nextObstacleDelay = 9.5;
+let sparks = [], stars = [], trees = [];
+
+let showNames = true, musicEnabled = true;
+let audioCtx = null, musicInterval = null, musicStep = 0;
+let openedSettingsFromPause = false;
+
+const monsters = {
+  siren: { scream: 'СИРЕНОГОЛОВЫЙ ДОГНАЛ ТЕБЯ!' },
+  silbon: { scream: 'ЭЛЬ СИЛЬБОН УСЛЫШАЛ ТЕБЯ!' },
+  slender: { scream: 'СЛЕНДЕРМЕН ЗАБРАЛ ТЕБЯ!' },
+  teke: { scream: 'ТЭКЕ-ТЭКЕ НАСТИГЛА ТЕБЯ!' },
+  krampus: { scream: 'КРАМПУС ПОЙМАЛ ТЕБЯ!' }
+};
+
+const obstacleTypes = [
+  { id: 'tree', name: '🌲 УПАВШЕЕ ДЕРЕВО', short: 'ПРЕПЯТСТВИЕ' },
+  { id: 'barrier', name: '🚧 ЗАКРЫТЫЙ ШЛАГБАУМ', short: 'ПРЕПЯТСТВИЕ' },
+  { id: 'car', name: '🚗 ЗАСТРЯВШАЯ МАШИНА', short: 'ПРЕПЯТСТВИЕ' }
+];
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  width = container.clientWidth;
+  height = container.clientHeight;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  groundY = height * 0.72;
+
+  stars = Array.from({ length: 48 }, () => ({
+    x: Math.random() * width,
+    y: Math.random() * (groundY * 0.65),
+    r: Math.random() * 1.8 + 0.5,
+    a: Math.random()
+  }));
+
+  trees = Array.from({ length: 14 }, (_, i) => ({
+    x: (width / 12) * i,
+    h: 50 + Math.random() * 60
+  }));
+}
+window.addEventListener('resize', resize);
+resize();
+
+fullscreenBtn.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    container.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+});
+
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function startMusic() {
+  stopMusic();
+  if (!musicEnabled) return;
+  initAudio();
+  musicStep = 0;
+
+  const bassSeq = [
+    73.42, 73.42, 146.83, 73.42,  73.42, 73.42, 146.83, 73.42,
+    58.27, 58.27, 116.54, 58.27,  58.27, 58.27, 116.54, 58.27,
+    87.31, 87.31, 174.61, 87.31,  87.31, 87.31, 174.61, 87.31,
+    65.41, 65.41, 130.81, 65.41,  65.41, 65.41, 130.81, 65.41
+  ];
+
+  const leadSeq = [
+    293.66, 0, 349.23, 440.00,  587.33, 0, 523.25, 440.00,
+    466.16, 0, 349.23, 293.66,  349.23, 0, 440.00, 0,
+    349.23, 0, 440.00, 523.25,  698.46, 0, 659.25, 523.25,
+    587.33, 0, 523.25, 440.00,  392.00, 0, 440.00, 0
+  ];
+
+  const chords = [
+    [146.83, 220.00, 293.66],
+    [116.54, 174.61, 233.08],
+    [174.61, 220.00, 261.63],
+    [130.81, 196.00, 261.63]
+  ];
+
+  musicInterval = setInterval(() => {
+    if (!musicEnabled || !gameRunning || isPaused) return;
+    try {
+      const now = audioCtx.currentTime;
+      const step = musicStep % 32;
+
+      const bassOsc = audioCtx.createOscillator();
+      const bassFilter = audioCtx.createBiquadFilter();
+      const bassGain = audioCtx.createGain();
+      bassOsc.type = 'sawtooth';
+      bassOsc.frequency.setValueAtTime(bassSeq[step], now);
+      bassFilter.type = 'lowpass';
+      bassFilter.frequency.setValueAtTime(420, now);
+      bassGain.gain.setValueAtTime(0.085, now);
+      bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      bassOsc.connect(bassFilter);
+      bassFilter.connect(bassGain);
+      bassGain.connect(audioCtx.destination);
+      bassOsc.start(now);
+      bassOsc.stop(now + 0.14);
+
+      if (step % 8 === 0) {
+        const chord = chords[Math.floor(step / 8)];
+        chord.forEach(freq => {
+          const padOsc = audioCtx.createOscillator();
+          const padFilter = audioCtx.createBiquadFilter();
+          const padGain = audioCtx.createGain();
+          padOsc.type = 'sawtooth';
+          padOsc.frequency.setValueAtTime(freq, now);
+          padFilter.type = 'lowpass';
+          padFilter.frequency.setValueAtTime(950, now);
+          padGain.gain.setValueAtTime(0.001, now);
+          padGain.gain.linearRampToValueAtTime(0.032, now + 0.18);
+          padGain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+          padOsc.connect(padFilter);
+          padFilter.connect(padGain);
+          padGain.connect(audioCtx.destination);
+          padOsc.start(now);
+          padOsc.stop(now + 1.16);
+        });
+      }
+
+      const leadFreq = leadSeq[step];
+      if (leadFreq > 0) {
+        const leadOsc = audioCtx.createOscillator();
+        const leadGain = audioCtx.createGain();
+        leadOsc.type = 'triangle';
+        leadOsc.frequency.setValueAtTime(leadFreq, now);
+        leadGain.gain.setValueAtTime(0.06, now);
+        leadGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        leadOsc.connect(leadGain);
+        leadGain.connect(audioCtx.destination);
+        leadOsc.start(now);
+        leadOsc.stop(now + 0.26);
+      }
+
+      if (step % 4 === 0 || step % 8 === 6) {
+        const kickOsc = audioCtx.createOscillator();
+        const kickGain = audioCtx.createGain();
+        kickOsc.type = 'sine';
+        kickOsc.frequency.setValueAtTime(135, now);
+        kickOsc.frequency.exponentialRampToValueAtTime(36, now + 0.12);
+        kickGain.gain.setValueAtTime(0.14, now);
+        kickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        kickOsc.connect(kickGain);
+        kickGain.connect(audioCtx.destination);
+        kickOsc.start(now);
+        kickOsc.stop(now + 0.13);
+      }
+
+      musicStep++;
+    } catch (e) {}
+  }, 155);
+}
+
+function stopMusic() {
+  if (musicInterval) { clearInterval(musicInterval); musicInterval = null; }
+}
+
+namesToggle.addEventListener('change', () => {
+  showNames = namesToggle.checked;
+  document.querySelectorAll('.label-text').forEach(el => {
+    el.textContent = showNames ? el.dataset.full : el.dataset.short;
+  });
+  overlayTitle.textContent = showNames ? 'Мопс на Сапсане' : 'Погоня на поезде';
+  if (obstacle) {
+    obsTitleSpan.textContent = showNames ? obstacle.type.name : obstacle.type.short;
+  }
+  Array.from(skinSelect.options).forEach(o => o.textContent = showNames ? o.dataset.name : o.dataset.short);
+  Array.from(monsterSelect.options).forEach(o => o.textContent = showNames ? o.dataset.name : o.dataset.short);
+  if (!gameRunning || isPaused) renderFrame();
+});
+
+musicToggle.addEventListener('change', () => {
+  musicEnabled = musicToggle.checked;
+  if (musicEnabled && gameRunning && !isPaused) startMusic();
+  else stopMusic();
+});
+
+function openPauseMenu() {
+  if (!gameRunning || isPaused) return;
+  isPaused = true;
+  updateBestScore();
+  pauseDist.textContent = Math.floor(distance);
+  pauseBest.textContent = bestDistance;
+  pauseModal.style.display = 'flex';
+}
+
+function resumeGame() {
+  pauseModal.style.display = 'none';
+  settingsModal.style.display = 'none';
+  if (gameRunning) {
+    isPaused = false;
+    lastFrameTime = performance.now();
+    requestAnimationFrame(gameLoop);
+  }
+}
+
+pauseBtn.addEventListener('click', openPauseMenu);
+resumeBtn.addEventListener('click', resumeGame);
+
+pauseSettingsBtn.addEventListener('click', () => {
+  openedSettingsFromPause = true;
+  pauseModal.style.display = 'none';
+  settingsModal.style.display = 'flex';
+});
+
+pauseRestartBtn.addEventListener('click', () => {
+  pauseModal.style.display = 'none';
+  resetGame();
+});
+
+openSettingsBtn.addEventListener('click', () => {
+  openedSettingsFromPause = false;
+  if (gameRunning) isPaused = true;
+  settingsModal.style.display = 'flex';
+});
+
+closeSettingsBtn.addEventListener('click', () => {
+  settingsModal.style.display = 'none';
+  if (openedSettingsFromPause) {
+    pauseModal.style.display = 'flex';
+  } else if (gameRunning) {
+    isPaused = false;
+    lastFrameTime = performance.now();
+    requestAnimationFrame(gameLoop);
+  } else {
+    renderFrame();
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' || e.key === 'p' || e.key === 'P' || e.key === 'з' || e.key === 'З') {
+    if (settingsModal.style.display === 'flex') return;
+    if (gameRunning && !isPaused) openPauseMenu();
+    else if (gameRunning && isPaused) resumeGame();
+  }
+});
+
+speedSlider.addEventListener('input', (e) => {
+  speed = parseInt(e.target.value, 10);
+  speedVal.textContent = speed;
+  sliderBadge.textContent = speed + ' км/ч';
+  if (speed <= 100) {
+    speedVal.style.color = '#ef4444';
+    sliderBadge.style.color = '#ef4444';
+  } else {
+    speedVal.style.color = '#10b981';
+    sliderBadge.style.color = '#10b981';
+  }
+});
+
+function updateBestScore() {
+  const cur = Math.floor(distance);
+  if (cur > bestDistance) {
+    bestDistance = cur;
+    localStorage.setItem('pugSapsanBest', bestDistance.toString());
+    syncRecordDisplays(true);
+    return true;
+  }
+  syncRecordDisplays(false);
+  return false;
+}
+
+function playScreamerSound() {
+  try {
+    initAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(140, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(980, audioCtx.currentTime + 0.12);
+    osc.frequency.exponentialRampToValueAtTime(90, audioCtx.currentTime + 0.65);
+    gain.gain.setValueAtTime(0.45, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.65);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.65);
+  } catch (e) {}
+}
+
+function drawScreamerFace(type) {
+  sCtx.clearRect(0, 0, 260, 260);
+  sCtx.fillStyle = '#180404';
+  sCtx.beginPath();
+  sCtx.arc(130, 130, 120, 0, Math.PI * 2);
+  sCtx.fill();
+
+  if (type === 'siren') {
+    sCtx.fillStyle = '#57534e';
+    sCtx.fillRect(118, 40, 24, 200);
+    sCtx.fillStyle = '#44403c';
+    sCtx.beginPath(); sCtx.moveTo(118, 75); sCtx.lineTo(40, 45); sCtx.lineTo(40, 115); sCtx.lineTo(118, 95);
+    sCtx.fill();
+    sCtx.fillStyle = '#000';
+    sCtx.ellipse(40, 80, 14, 35, 0, 0, Math.PI * 2); sCtx.fill();
+    sCtx.fillStyle = '#f8fafc';
+    for (let y = 55; y <= 100; y += 14) sCtx.fillRect(34, y, 8, 5);
+    sCtx.fillStyle = '#44403c';
+    sCtx.beginPath(); sCtx.moveTo(142, 115); sCtx.lineTo(220, 85); sCtx.lineTo(220, 155); sCtx.lineTo(142, 135);
+    sCtx.fill();
+    sCtx.fillStyle = '#000';
+    sCtx.ellipse(220, 120, 14, 35, 0, 0, Math.PI * 2); sCtx.fill();
+  } else if (type === 'slender') {
+    sCtx.fillStyle = '#f1f5f9';
+    sCtx.beginPath(); sCtx.ellipse(130, 125, 65, 88, 0, 0, Math.PI * 2); sCtx.fill();
+    sCtx.strokeStyle = '#94a3b8'; sCtx.lineWidth = 3; sCtx.stroke();
+    sCtx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+    sCtx.beginPath(); sCtx.ellipse(105, 110, 14, 9, 0.2, 0, Math.PI * 2); sCtx.fill();
+    sCtx.beginPath(); sCtx.ellipse(155, 110, 14, 9, -0.2, 0, Math.PI * 2); sCtx.fill();
+  } else if (type === 'krampus') {
+    sCtx.strokeStyle = '#78350f'; sCtx.lineWidth = 14; sCtx.lineCap = 'round';
+    sCtx.beginPath(); sCtx.moveTo(85, 80); sCtx.quadraticCurveTo(40, 20, 75, 15); sCtx.stroke();
+    sCtx.beginPath(); sCtx.moveTo(175, 80); sCtx.quadraticCurveTo(220, 20, 185, 15); sCtx.stroke();
+    sCtx.fillStyle = '#7f1d1d';
+    sCtx.beginPath(); sCtx.ellipse(130, 140, 65, 78, 0, 0, Math.PI * 2); sCtx.fill();
+    sCtx.fillStyle = '#facc15';
+    sCtx.beginPath(); sCtx.arc(105, 120, 10, 0, Math.PI * 2); sCtx.arc(155, 120, 10, 0, Math.PI * 2); sCtx.fill();
+    sCtx.fillStyle = '#000';
+    sCtx.beginPath(); sCtx.ellipse(130, 175, 36, 25, 0, 0, Math.PI * 2); sCtx.fill();
+    sCtx.fillStyle = '#ef4444';
+    sCtx.beginPath(); sCtx.moveTo(120, 180); sCtx.quadraticCurveTo(130, 240, 145, 225); sCtx.lineTo(138, 180); sCtx.fill();
+  } else if (type === 'silbon') {
+    sCtx.fillStyle = '#d97706';
+    sCtx.beginPath(); sCtx.ellipse(130, 85, 105, 22, 0, 0, Math.PI * 2); sCtx.fill();
+    sCtx.fillRect(85, 45, 90, 40);
+    sCtx.fillStyle = '#fef3c7';
+    sCtx.beginPath(); sCtx.arc(130, 140, 52, 0, Math.PI * 2); sCtx.fill();
+    sCtx.fillStyle = '#000';
+    sCtx.beginPath(); sCtx.arc(110, 130, 13, 0, Math.PI * 2); sCtx.arc(150, 130, 13, 0, Math.PI * 2); sCtx.fill();
+    sCtx.fillStyle = '#ef4444';
+    sCtx.beginPath(); sCtx.arc(110, 130, 4, 0, Math.PI * 2); sCtx.arc(150, 130, 4, 0, Math.PI * 2); sCtx.fill();
+    sCtx.fillStyle = '#000';
+    sCtx.fillRect(102, 165, 56, 16);
+  } else {
+    sCtx.fillStyle = '#09090b';
+    sCtx.beginPath(); sCtx.ellipse(130, 140, 85, 95, 0, 0, Math.PI * 2); sCtx.fill();
+    sCtx.fillStyle = '#e2e8f0';
+    sCtx.beginPath(); sCtx.ellipse(130, 145, 52, 68, 0, 0, Math.PI * 2); sCtx.fill();
+    sCtx.fillStyle = '#000';
+    sCtx.beginPath(); sCtx.arc(110, 130, 12, 0, Math.PI * 2); sCtx.arc(150, 130, 12, 0, Math.PI * 2); sCtx.fill();
+    sCtx.fillStyle = '#dc2626';
+    sCtx.beginPath(); sCtx.arc(110, 130, 4, 0, Math.PI * 2); sCtx.arc(150, 130, 4, 0, Math.PI * 2); sCtx.fill();
+    sCtx.beginPath(); sCtx.ellipse(130, 178, 28, 18, 0, 0, Math.PI * 2); sCtx.fill();
+  }
+}
+
+function resetGame() {
+  speed = 300;
+  speedSlider.value = 300;
+  speedVal.textContent = 300;
+  speedVal.style.color = '#10b981';
+  sliderBadge.textContent = '300 км/ч';
+  sliderBadge.style.color = '#10b981';
+  distance = 0;
+  monsterDistance = 180;
+  obstacle = null;
+  nextObstacleDelay = 9.5;
+  sparks = [];
+  isPaused = false;
+  warningBox.style.display = 'none';
+  overlay.style.display = 'none';
+  pauseModal.style.display = 'none';
+  screamer.style.display = 'none';
+  gameRunning = true;
+  lastFrameTime = performance.now();
+  startMusic();
+  requestAnimationFrame(gameLoop);
+}
+
+startBtn.addEventListener('click', resetGame);
+restartBtn.addEventListener('click', resetGame);
+
+function triggerScreamer(reason) {
+  gameRunning = false;
+  stopMusic();
+  updateBestScore();
+  warningBox.style.display = 'none';
+  const mType = monsterSelect.value;
+  drawScreamerFace(mType);
+  screamerMsg.textContent = showNames ? reason : 'ПОЙМАН!';
+  screamer.style.display = 'flex';
+  playScreamerSound();
+}
+
+function triggerDerail(reason) {
+  gameRunning = false;
+  stopMusic();
+  const isNew = updateBestScore();
+  warningBox.style.display = 'none';
+  overlayTitle.textContent = '💥 СХОД С РЕЛЬС!';
+  overlayDesc.innerHTML = `${reason}<br>Пройдено: <b>${Math.floor(distance)} м</b>`;
+  if (isNew) {
+    overlayBest.parentElement.innerHTML = `🔥 НОВЫЙ ЛИЧНЫЙ РЕКОРД: <span>${bestDistance}</span> м!`;
+  } else {
+    overlayBest.parentElement.innerHTML = `🏆 Лучший результат: <span>${bestDistance}</span> м`;
+  }
+  startBtn.textContent = 'Попробовать снова';
+  overlay.style.display = 'flex';
+}
+
+function spawnObstacle() {
+  const req = Math.floor(Math.random() * 14 + 3) * 50;
+  const type = obstacleTypes[Math.floor(Math.random() * obstacleTypes.length)];
+  obstacle = {
+    type,
+    reqSpeed: req,
+    timeLeft: 3.0,
+    totalTime: 3.0,
+    x: width + 110
+  };
+  obsTitleSpan.textContent = showNames ? type.name : type.short;
+  reqSpeedSpan.textContent = req;
+  maxSafeSpeedSpan.textContent = req + 100;
+  obsTimerText.textContent = '3.0';
+  warningBox.style.display = 'block';
+}
+
+function drawBackground() {
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+  skyGrad.addColorStop(0, '#040711');
+  skyGrad.addColorStop(0.6, '#0f172a');
+  skyGrad.addColorStop(1, '#1e293b');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, width, groundY);
+
+  stars.forEach(s => {
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.4 + Math.sin(Date.now() * 0.003 + s.a * 10) * 0.4})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  const moonX = width * 0.82, moonY = height * 0.22;
+  const moonGlow = ctx.createRadialGradient(moonX, moonY, 10, moonX, moonY, 65);
+  moonGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+  moonGlow.addColorStop(0.4, 'rgba(254, 240, 138, 0.25)');
+  moonGlow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+  ctx.fillStyle = moonGlow;
+  ctx.beginPath(); ctx.arc(moonX, moonY, 65, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#09111e';
+  trees.forEach(t => {
+    if (gameRunning && !isPaused && speed > 0) t.x -= (speed * 0.015 + 0.3);
+    if (t.x < -50) t.x = width + 50;
+    ctx.beginPath();
+    ctx.moveTo(t.x, groundY);
+    ctx.lineTo(t.x + 22, groundY - t.h);
+    ctx.lineTo(t.x + 44, groundY);
+    ctx.fill();
+  });
+
+  if (speed > 450 && gameRunning) {
+    ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(0.35, (speed - 450) / 1400)})`;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const ly = ((i * 73 + Date.now() * 0.5) % (groundY - 20));
+      const lx = width - ((Date.now() * (speed * 0.004) + i * 190) % (width + 200));
+      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 90 + speed * 0.1, ly); ctx.stroke();
+    }
+  }
+
+  const groundGrad = ctx.createLinearGradient(0, groundY, 0, height);
+  groundGrad.addColorStop(0, '#1e293b');
+  groundGrad.addColorStop(0.15, '#0f172a');
+  groundGrad.addColorStop(1, '#020617');
+  ctx.fillStyle = groundGrad;
+  ctx.fillRect(0, groundY, width, height - groundY);
+
+  if (gameRunning && !isPaused && speed > 0) trackOffset = (trackOffset + speed * 0.07 + 1) % 36;
+  ctx.fillStyle = '#334155';
+  for (let x = -trackOffset; x < width; x += 36) {
+    ctx.fillRect(x, groundY + 4, 18, 7);
+  }
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(0, groundY, width, 4);
+}
+
+function drawTrainAndPug(trainX, trainY, scale) {
+  ctx.save();
+  ctx.translate(trainX, trainY);
+  ctx.scale(scale, scale);
+
+  const beamGrad = ctx.createLinearGradient(290, 52, 520, 65);
+  beamGrad.addColorStop(0, 'rgba(254, 249, 195, 0.55)');
+  beamGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+  ctx.fillStyle = beamGrad;
+  ctx.beginPath();
+  ctx.moveTo(295, 50);
+  ctx.lineTo(540, 20);
+  ctx.lineTo(540, 75);
+  ctx.lineTo(295, 62);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(-10, 66, 310, 8);
+
+  const bodyGrad = ctx.createLinearGradient(0, 0, 0, 68);
+  bodyGrad.addColorStop(0, '#ffffff');
+  bodyGrad.addColorStop(0.7, '#e2e8f0');
+  bodyGrad.addColorStop(1, '#94a3b8');
+  ctx.fillStyle = bodyGrad;
+
+  ctx.beginPath();
+  ctx.moveTo(0, 66);
+  ctx.lineTo(0, 12);
+  ctx.quadraticCurveTo(8, 0, 25, 0);
+  ctx.lineTo(210, 0);
+  ctx.bezierCurveTo(255, 0, 285, 30, 302, 56);
+  ctx.quadraticCurveTo(305, 66, 290, 66);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.moveTo(0, 38); ctx.lineTo(276, 38); ctx.lineTo(286, 46); ctx.lineTo(0, 46);
+  ctx.fill();
+
+  ctx.fillStyle = '#1d4ed8';
+  ctx.beginPath();
+  ctx.moveTo(0, 48); ctx.lineTo(288, 48); ctx.lineTo(294, 53); ctx.lineTo(0, 53);
+  ctx.fill();
+
+  if (showNames) {
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillText('САПСАН', 195, 33);
+  }
+
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.moveTo(222, 7);
+  ctx.quadraticCurveTo(252, 12, 268, 32);
+  ctx.lineTo(222, 32);
+  ctx.closePath();
+  ctx.fill();
+
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(22 + i * 46, 12, 34, 18, 4);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
+    ctx.fillRect(24 + i * 46, 14, 30, 14);
+  }
+
+  ctx.fillStyle = '#fef08a';
+  ctx.beginPath(); ctx.ellipse(295, 56, 5, 3, 0.3, 0, Math.PI * 2); ctx.fill();
+
+  const pugX = 115, pugY = -24;
+  const skin = skinSelect.value;
+
+  ctx.fillStyle = skin === 'cyber' ? '#64748b' : '#d6a266';
+  ctx.beginPath(); ctx.roundRect(pugX, pugY + 8, 32, 17, 7); ctx.fill();
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(pugX + 6, pugY + 21, 6, 5);
+  ctx.fillRect(pugX + 24, pugY + 21, 6, 5);
+
+  ctx.fillStyle = skin === 'cyber' ? '#94a3b8' : '#e0b075';
+  ctx.beginPath(); ctx.arc(pugX + 30, pugY + 8, 12, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath(); ctx.arc(pugX + 35, pugY + 10, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(pugX + 21, pugY); ctx.lineTo(pugX + 16, pugY + 10); ctx.lineTo(pugX + 26, pugY + 7); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(pugX + 32, pugY + 5, 2.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.arc(pugX + 33, pugY + 5, 1.2, 0, Math.PI * 2); ctx.fill();
+
+  if (skin === 'super') {
+    ctx.fillStyle = '#ef4444';
+    const wave = Math.sin(Date.now() * 0.025) * 6;
+    ctx.beginPath();
+    ctx.moveTo(pugX + 20, pugY + 10);
+    ctx.quadraticCurveTo(pugX - 10, pugY + 4 + wave, pugX - 28, pugY + 12 - wave);
+    ctx.lineTo(pugX - 22, pugY + 22 - wave);
+    ctx.closePath();
+    ctx.fill();
+  } else if (skin === 'cyber') {
+    ctx.fillStyle = '#06b6d4';
+    ctx.shadowColor = '#06b6d4'; ctx.shadowBlur = 8;
+    ctx.fillRect(pugX + 28, pugY + 3, 12, 4);
+    ctx.shadowBlur = 0;
+  } else if (skin === 'king') {
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.moveTo(pugX + 22, pugY - 2);
+    ctx.lineTo(pugX + 24, pugY - 11);
+    ctx.lineTo(pugX + 29, pugY - 5);
+    ctx.lineTo(pugX + 33, pugY - 12);
+    ctx.lineTo(pugX + 37, pugY - 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawMonster(trainX, scale) {
+  const mType = monsterSelect.value;
+  const minSafeX = Math.max(46 * scale, width * 0.06);
+  const maxCloseX = trainX - 18 * scale;
+  const ratio = Math.max(0, Math.min(1, monsterDistance / 180));
+  const monsterX = maxCloseX - ratio * (maxCloseX - minSafeX);
+
+  const t = Date.now() * 0.017;
+  const runBounce = Math.abs(Math.sin(t)) * 9 * scale;
+  const legSwing = Math.sin(t) * 20;
+  const armSwing = Math.cos(t) * 16;
+
+  ctx.save();
+  ctx.translate(monsterX, groundY - runBounce);
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+  ctx.beginPath();
+  ctx.ellipse(0, runBounce / scale + 2, 26, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (mType === 'siren') {
+    ctx.strokeStyle = '#44403c'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-3, -68); ctx.lineTo(-legSwing * 0.6, -34); ctx.lineTo(-legSwing, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(3, -68); ctx.lineTo(legSwing * 0.6, -34); ctx.lineTo(legSwing, 0); ctx.stroke();
+    ctx.strokeStyle = '#57534e'; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(0, -68); ctx.quadraticCurveTo(8, -105, 4, -142); ctx.stroke();
+    ctx.strokeStyle = '#78716c'; ctx.lineWidth = 2.5;
+    for (let r = -122; r <= -88; r += 8) {
+      ctx.beginPath(); ctx.moveTo(-4, r); ctx.quadraticCurveTo(8, r - 3, 14, r + 2); ctx.stroke();
+    }
+    ctx.strokeStyle = '#57534e'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(4, -130); ctx.lineTo(22 + armSwing, -85); ctx.lineTo(30 + armSwing * 1.2, -45); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(2, -130); ctx.lineTo(-14 - armSwing, -85); ctx.lineTo(-18 - armSwing * 1.2, -45); ctx.stroke();
+    ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(4, -145); ctx.quadraticCurveTo(-12, -130, 3, -115); ctx.stroke();
+    ctx.fillStyle = '#3f3f46';
+    ctx.beginPath(); ctx.moveTo(4, -155); ctx.lineTo(32, -169); ctx.lineTo(32, -141); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath(); ctx.ellipse(32, -155, 5, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(29, -163, 3, 4); ctx.fillRect(29, -151, 3, 4);
+    ctx.fillStyle = '#52525b';
+    ctx.beginPath(); ctx.moveTo(4, -142); ctx.lineTo(-20, -153); ctx.lineTo(-20, -131); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath(); ctx.ellipse(-20, -142, 4, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath(); ctx.arc(6, -148, 2.5, 0, Math.PI * 2); ctx.fill();
+
+  } else if (mType === 'slender') {
+    ctx.strokeStyle = '#09090b'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-4, -104);
+      ctx.quadraticCurveTo(
+        -34,
+        -125 + i * 18 + Math.sin(t * 1.3 + i) * 14,
+        -58 - Math.abs(i) * 4,
+        -95 + i * 24 + Math.cos(t + i) * 12
+      );
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#09090b'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(-3, -62); ctx.lineTo(-legSwing, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(3, -62); ctx.lineTo(legSwing, 0); ctx.stroke();
+    ctx.fillStyle = '#18181b';
+    ctx.beginPath(); ctx.roundRect(-12, -122, 24, 64, 5); ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.moveTo(2, -122); ctx.lineTo(10, -122); ctx.lineTo(6, -96); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath(); ctx.moveTo(5, -120); ctx.lineTo(8, -120); ctx.lineTo(7, -94); ctx.lineTo(4, -94); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#18181b'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(6, -116); ctx.lineTo(18 + armSwing, -62); ctx.stroke();
+    ctx.fillStyle = '#f1f5f9';
+    ctx.beginPath(); ctx.ellipse(4, -137, 11, 15, 0.12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.beginPath(); ctx.ellipse(8, -136, 4, 2.5, 0.2, 0, Math.PI * 2); ctx.fill();
+
+  } else if (mType === 'silbon') {
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-2, -62); ctx.lineTo(-legSwing, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(2, -62); ctx.lineTo(legSwing, 0); ctx.stroke();
+    ctx.fillStyle = '#475569';
+    ctx.beginPath(); ctx.moveTo(-8, -124); ctx.lineTo(12, -124); ctx.lineTo(15, -62); ctx.lineTo(-12, -62); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath(); ctx.ellipse(-20, -96, 19, 28, -0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-24, -120); ctx.lineTo(-32, -134); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-16, -122); ctx.lineTo(-20, -137); ctx.stroke();
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath(); ctx.arc(7, -131, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath(); ctx.arc(11, -131, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#d97706';
+    ctx.beginPath(); ctx.ellipse(7, -139, 28, 6, 0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#b45309';
+    ctx.beginPath(); ctx.roundRect(-4, -153, 22, 14, 5); ctx.fill();
+    ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-4, -142); ctx.lineTo(18, -142); ctx.stroke();
+
+  } else if (mType === 'teke') {
+    ctx.fillStyle = 'rgba(220, 38, 38, 0.45)';
+    ctx.beginPath(); ctx.ellipse(-18, -3, 28, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.ellipse(0, -30, 23, 14, -0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath(); ctx.moveTo(8, -28); ctx.lineTo(18, -23); ctx.lineTo(11, -20); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(10, -25); ctx.lineTo(18 + legSwing * 0.75, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-4, -25); ctx.lineTo(-10 - legSwing * 0.75, 0); ctx.stroke();
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath(); ctx.arc(15, -38, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f1f5f9';
+    ctx.beginPath(); ctx.arc(19, -37, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath(); ctx.arc(22, -39, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(-26, -42); ctx.lineTo(28, -56); ctx.stroke();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath(); ctx.moveTo(28, -56); ctx.quadraticCurveTo(44, -52, 46, -34); ctx.quadraticCurveTo(38, -46, 26, -51); ctx.closePath(); ctx.fill();
+
+  } else {
+    ctx.strokeStyle = '#291509'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-5, -55); ctx.lineTo(-legSwing, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(5, -55); ctx.lineTo(legSwing, 0); ctx.stroke();
+    ctx.fillStyle = '#451a03';
+    ctx.beginPath(); ctx.roundRect(-16, -118, 32, 68, 12); ctx.fill();
+    ctx.fillStyle = '#991b1b';
+    ctx.beginPath(); ctx.roundRect(-12, -114, 24, 48, 6); ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(-13, -114, 26, 6);
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-14, -76); ctx.quadraticCurveTo(0, -68, 14, -76); ctx.stroke();
+    ctx.strokeStyle = '#78350f'; ctx.lineWidth = 5.5;
+    ctx.beginPath(); ctx.moveTo(1, -126); ctx.quadraticCurveTo(-14, -152, 4, -156); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(9, -126); ctx.quadraticCurveTo(26, -152, 13, -156); ctx.stroke();
+    ctx.fillStyle = '#7f1d1d';
+    ctx.beginPath(); ctx.arc(7, -118, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath(); ctx.arc(12, -120, 2.8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(14, -113); ctx.quadraticCurveTo(25, -108, 22, -98); ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawObstacle(scale) {
+  if (!obstacle) return;
+  const x = obstacle.x;
+  const typeId = obstacle.type.id;
+
+  ctx.save();
+
+  if (typeId === 'tree') {
+    const trunkW = 86 * scale;
+    const trunkH = 24 * scale;
+    const y = groundY - trunkH;
+
+    ctx.fillStyle = '#5c3a21';
+    ctx.beginPath();
+    ctx.roundRect(x, y, trunkW, trunkH, 6);
+    ctx.fill();
+
+    ctx.strokeStyle = '#3e2412';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + 12 * scale, y + 8 * scale);
+    ctx.lineTo(x + trunkW - 14 * scale, y + 8 * scale);
+    ctx.moveTo(x + 18 * scale, y + 16 * scale);
+    ctx.lineTo(x + trunkW - 18 * scale, y + 16 * scale);
+    ctx.stroke();
+
+    ctx.fillStyle = '#d6a266';
+    ctx.beginPath();
+    ctx.ellipse(x + 6 * scale, y + trunkH / 2, 5 * scale, trunkH / 2 - 1, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.arc(x + trunkW - 10 * scale, y + 4 * scale, 22 * scale, 0, Math.PI * 2);
+    ctx.arc(x + trunkW + 10 * scale, y + 10 * scale, 18 * scale, 0, Math.PI * 2);
+    ctx.arc(x + trunkW - 22 * scale, y + 12 * scale, 15 * scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath();
+    ctx.arc(x + trunkW - 12 * scale, y, 12 * scale, 0, Math.PI * 2);
+    ctx.fill();
+
+  } else if (typeId === 'barrier') {
+    const postX = x + 56 * scale;
+    const postH = 68 * scale;
+
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(postX - 8 * scale, groundY - 34 * scale, 16 * scale, 34 * scale);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(postX - 3 * scale, groundY - postH, 6 * scale, postH - 34 * scale);
+
+    const barW = 74 * scale;
+    const barH = 10 * scale;
+    const barY = groundY - 32 * scale;
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(x, barY, barW, barH);
+    ctx.fillStyle = '#ef4444';
+    for (let sx = 0; sx < barW - 8 * scale; sx += 18 * scale) {
+      ctx.fillRect(x + sx, barY, 9 * scale, barH);
+    }
+
+    const blink = Math.floor(Date.now() / 220) % 2 === 0;
+    ctx.fillStyle = blink ? '#ef4444' : '#7f1d1d';
+    ctx.beginPath();
+    ctx.arc(postX, groundY - postH, 7 * scale, 0, Math.PI * 2);
+    ctx.fill();
+
+  } else {
+    const carW = 84 * scale;
+    const carH = 34 * scale;
+    const carY = groundY - carH - 4 * scale;
+
+    ctx.fillStyle = '#2563eb';
+    ctx.beginPath();
+    ctx.roundRect(x, carY + 12 * scale, carW, 22 * scale, 6);
+    ctx.fill();
+
+    ctx.fillStyle = '#1d4ed8';
+    ctx.beginPath();
+    ctx.moveTo(x + 16 * scale, carY + 12 * scale);
+    ctx.lineTo(x + 26 * scale, carY);
+    ctx.lineTo(x + 58 * scale, carY);
+    ctx.lineTo(x + 68 * scale, carY + 12 * scale);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillRect(x + 27 * scale, carY + 3 * scale, 13 * scale, 8 * scale);
+    ctx.fillRect(x + 43 * scale, carY + 3 * scale, 13 * scale, 8 * scale);
+
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath();
+    ctx.arc(x + 18 * scale, groundY - 6 * scale, 8 * scale, 0, Math.PI * 2);
+    ctx.arc(x + 66 * scale, groundY - 6 * scale, 8 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.arc(x + 18 * scale, groundY - 6 * scale, 3.5 * scale, 0, Math.PI * 2);
+    ctx.arc(x + 66 * scale, groundY - 6 * scale, 3.5 * scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    const hazard = Math.floor(Date.now() / 250) % 2 === 0;
+    if (hazard) {
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(x + 3 * scale, carY + 18 * scale, 4 * scale, 0, Math.PI * 2);
+      ctx.arc(x + carW - 3 * scale, carY + 18 * scale, 4 * scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const signW = 54 * scale;
+  const signH = 26 * scale;
+  const signX = x + 15 * scale;
+  const signY = groundY - 88 * scale;
+
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5 * scale;
+  ctx.beginPath();
+  ctx.moveTo(signX + signW / 2, signY + signH);
+  ctx.lineTo(signX + signW / 2, groundY - 30 * scale);
+  ctx.stroke();
+
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.roundRect(signX, signY, signW, signH, 6);
+  ctx.fill();
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#facc15';
+  ctx.font = `bold ${Math.max(12, Math.floor(14 * scale))}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(obstacle.reqSpeed, signX + signW / 2, signY + signH * 0.68);
+  ctx.textAlign = 'left';
+
+  ctx.restore();
+}
+
+function renderFrame() {
+  const scale = width < 600 ? 0.72 : 1.05;
+  const trainW = 300 * scale;
+  const trainX = width * 0.36;
+  const trainY = groundY - 66 * scale;
+
+  ctx.save();
+  if (speed > 750 && gameRunning && !isPaused) {
+    const shake = (speed - 750) / 100;
+    ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  }
+
+  drawBackground();
+  drawObstacle(scale);
+  drawTrainAndPug(trainX, trainY, scale);
+  drawMonster(trainX, scale);
+
+  if (speed > 200 && gameRunning && !isPaused && Math.random() < 0.6) {
+    sparks.push({ x: trainX + Math.random() * trainW * 0.8, y: groundY - 2, vx: -(speed * 0.03 + 3), vy: -Math.random() * 3, life: 15 });
+  }
+  sparks.forEach((p, idx) => {
+    p.x += p.vx; p.y += p.vy; p.life--;
+    ctx.fillStyle = `rgba(251, 191, 36, ${p.life / 15})`;
+    ctx.fillRect(p.x, p.y, 4, 2);
+    if (p.life <= 0) sparks.splice(idx, 1);
+  });
+
+  ctx.restore();
+}
+
+function gameLoop(now) {
+  if (!gameRunning || isPaused) return;
+
+  const dt = Math.min(0.1, Math.max(0.001, (now - lastFrameTime) / 1000));
+  lastFrameTime = now;
+
+  distance += speed * 0.25 * dt;
+  const curDist = Math.floor(distance);
+  distVal.textContent = curDist;
+  if (curDist > bestDistance) {
+    bestDistance = curDist;
+    bestVal.textContent = bestDistance;
+    localStorage.setItem('pugSapsanBest', bestDistance.toString());
+  }
+
+  if (speed >= 0 && speed <= 100) {
+    const approachRate = 48 + ((100 - speed) / 100) * 32;
+    monsterDistance -= approachRate * dt;
+  } else {
+    monsterDistance += 35 * dt;
+    if (monsterDistance > 180) monsterDistance = 180;
+  }
+  monsterDistVal.textContent = Math.max(0, Math.floor(monsterDistance));
+
+  const m = monsters[monsterSelect.value];
+  if (monsterDistance <= 0) {
+    triggerScreamer(m.scream);
+    return;
+  }
+
+  const scale = width < 600 ? 0.72 : 1.05;
+  const trainX = width * 0.36;
+  const trainFront = trainX + 295 * scale;
+
+  if (!obstacle) {
+    nextObstacleDelay -= dt;
+    if (nextObstacleDelay <= 0) {
+      spawnObstacle();
+    }
+  } else {
+    obstacle.timeLeft -= dt;
+    obsTimerText.textContent = Math.max(0, obstacle.timeLeft).toFixed(1);
+
+    const startX = width + 110;
+    const progress = 1 - Math.max(0, obstacle.timeLeft) / obstacle.totalTime;
+    obstacle.x = startX + (trainFront - startX) * progress;
+
+    if (obstacle.timeLeft <= 0) {
+      if (speed < obstacle.reqSpeed) {
+        triggerDerail(`Слишком медленно (${speed} км/ч)! Нужно было минимум ${obstacle.reqSpeed} км/ч.`);
+        return;
+      } else if (speed > obstacle.reqSpeed + 100) {
+        triggerDerail(`Сход с рельс! Скорость ${speed} км/ч превысила порог ${obstacle.reqSpeed + 100} км/ч!`);
+        return;
+      }
+      obstacle = null;
+      warningBox.style.display = 'none';
+      nextObstacleDelay = 9.5 + Math.random();
+    }
+  }
+
+  renderFrame();
+  requestAnimationFrame(gameLoop);
+}
+
+renderFrame();
+</script>
+</body>
+</html>
